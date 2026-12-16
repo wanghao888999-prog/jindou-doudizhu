@@ -1,0 +1,8 @@
+{
+  "name": "jindou-doudizhu",
+  "version": "1.0.0",
+  "description": "纯娱乐好友房斗地主 H5 测试项目",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" }
+}
