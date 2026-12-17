@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>金豆斗地主</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(#24764f,#073d2c);color:#fff;font-family:Arial,"PingFang SC",sans-serif}header{text-align:center;padding:18px;font-size:25px;color:#ffe39a;font-weight:bold}.panel{margin:12px;padding:16px;background:#092f28cc;border:1px solid #b9954b;border-radius:14px}input,button{font-size:16px;padding:12px;border-radius:9px;border:0;margin:4px}input{width:45%}button{background:#e9c16c;color:#38250a;font-weight:bold}.row{display:flex;flex-wrap:wrap;justify-content:center}.hidden{display:none}.player{padding:8px;margin:5px;background:#164b3a;border-radius:8px}.cards{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:12px 0}.card{background:#fff;color:#222;border-radius:7px;padding:12px 7px;min-width:36px;border:2px solid #ddd}.card.sel{transform:translateY(-10px);border-color:#d39b27;background:#fff1c8}.small{font-size:13px;color:#e7d8b2}
+</style></head><body><header>♠ 金豆斗地主 ♥</header>
+<section class="panel" id="home"><p>好友娱乐房 · 虚拟金豆 · 纯娱乐</p><input id="nick" placeholder="输入昵称" maxlength="12"><div class="row"><button id="create">创建房间</button></div><hr><input id="code" placeholder="6位房间号" maxlength="6"><button id="join">加入房间</button><p class="small">三人好友房。创建后把房间号发给朋友即可加入。</p></section>
+<section class="panel hidden" id="room"><h3>房间号：<span id="roomcode"></span></h3><p id="msg">等待玩家加入</p><div id="players" class="row"></div><div class="row"><button id="ready">准备/取消准备</button><button id="start">开始游戏（房主）</button></div><div id="bids" class="row hidden"><button data-bid="0">不叫</button><button data-bid="1">1分</button><button data-bid="2">2分</button><button data-bid="3">3分</button></div><p id="bottom"></p><div id="cards" class="cards"></div><div class="row"><button id="play">出牌</button><button id="pass">不要</button></div></section>
+<script src="/socket.io/socket.io.js"></script><script>
+const socket=io();let hand=[],selected=new Set(),roomCode="";
+const $=id=>document.getElementById(id);
+function enter(code){roomCode=code;$("home").classList.add("hidden");$("room").classList.remove("hidden");$("roomcode").textContent=code;}
+$("create").onclick=()=>socket.emit("create",{name:$("nick").value||"玩家"},r=>{if(r.ok)enter(r.code);else alert(r.error)});
+$("join").onclick=()=>socket.emit("join",{code:$("code").value,name:$("nick").value||"玩家"},r=>{if(r.ok)enter(r.code);else alert(r.error)});
+$("ready").onclick=()=>socket.emit("ready");$("start").onclick=()=>socket.emit("start");
+$("bids").onclick=e=>{if(e.target.dataset.bid!==undefined)socket.emit("bid",Number(e.target.dataset.bid))};
+$("play").onclick=()=>{const cards=hand.filter((c,i)=>selected.has(i));socket.emit("play",cards);selected.clear();renderHand()};
+$("pass").onclick=()=>socket.emit("pass");
+socket.on("room",r=>{$("msg").textContent=r.message;$("players").innerHTML=r.players.map(p=>`<div class="player">${p.name}${p.ready?" ✓":" · 未准备"}<br>剩余 ${p.count} 张</div>`).join("");$("bids").classList.toggle("hidden",r.phase!=="bidding");$("bottom").textContent=r.bottom.length?"底牌："+r.bottom.join("、"):"";});
+socket.on("hand",h=>{hand=h;selected.clear();renderHand()});
+function renderHand(){$("cards").innerHTML=hand.map((c,i)=>`<button class="card ${selected.has(i)?"sel":""}" data-i="${i}">${c.text}</button>`).join("");$("cards").onclick=e=>{const i=Number(e.target.dataset.i);if(Number.isInteger(i)&&i>=0){selected.has(i)?selected.delete(i):selected.add(i);renderHand()}}}
+</script></body></html>
